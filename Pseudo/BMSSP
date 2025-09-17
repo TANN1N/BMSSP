@@ -1,0 +1,64 @@
+BMSSP(l, B, S):
+    # 전제: 모든 v(미완료) 중 d(v)<B 인 최단경로는 S의 어떤 complete 정점을 지난다
+
+    if l == 0:
+        return BaseCase(B, S)
+
+    # 1) 피벗 추출 및 W 수집
+    (P, W) ← FindPivots(B, S)
+
+    # 2) 부분 정렬 DS 초기화 (M = 2^{(l-1)*t})
+    M ← 2^((l-1)*t)
+    D.Initialize(M, B)
+    for x in P:
+        D.Insert(x, d_hat[x])
+
+    B0_prime ← min_{x in P} d_hat[x]
+    U ← ∅
+
+    # 3) 여러 phase 반복
+    while true:
+        # (a) 가장 작은 값 기준으로 최대 M개 뽑고, 잔여 하한 Bi 획득
+        (S_i, B_i) ← D.Pull()      # |S_i| ≤ M
+        if S_i = ∅:
+            # 성공 실행
+            B_prime ← B
+            break
+
+        # (b) 하위 레벨 재귀
+        (B_i_prime, U_i) ← BMSSP(l-1, B_i, S_i)
+        for u in U_i:
+            complete[u] ← true
+        U ← U ∪ U_i
+
+        # (c) U_i에서 나가는 간선 일괄 완화
+        K ← ∅
+        for u in U_i:
+            for (u, v, w) in OutEdges(u):
+                if d_hat[u] + w ≤ d_hat[v]:
+                    d_new ← d_hat[u] + w
+                    d_hat[v] ← min(d_hat[v], d_new)
+                    if B_i ≤ d_new < B:
+                        D.Insert(v, d_new)
+                    else if B_i_prime ≤ d_new < B_i:
+                        K.add( (v, d_new) )
+
+        # (d) 작은 구간 값들은 한 번에 앞으로 붙임
+        batch ← K ∪ { (x, d_hat[x]) for x in S_i where B_i_prime ≤ d_hat[x] < B_i }
+        if batch not empty:
+            D.BatchPrepend(batch)
+
+        # (e) 종료 조건들
+        if D.empty():
+            B_prime ← B           # 성공 실행
+            break
+        if |U| > k * 2^(l*t):   # workload 급증 → 부분 실행
+            B_prime ← B_i_prime
+            break
+
+    # 4) 마무리: FindPivots에서 받은 W 중 d_hat[x] < B_prime 를 U에 합침
+    for x in W:
+        if d_hat[x] < B_prime:
+            U.add(x); complete[x] ← true
+
+    return (B_prime, U)

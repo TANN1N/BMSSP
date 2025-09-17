@@ -1,0 +1,31 @@
+FindPivots(B, S):
+    # requirement: for every incomplete vertex v with d(v) < B, the shortest path to v visits some complete vertex in S
+    # returns: sets P, W satisfying the conditions in Lemma 3.2
+
+    W <- S
+    W_prev <- S
+
+    # k번의 전역 완화 라운드 (상한 B 유지, BF)
+    for i <- 1 to k:
+        W_i <- ∅
+        for each edge (u, v, w) with u in W_prev:
+            if d_hat[u] + w ≤ d_hat[v]:
+                d_hat[v] <- d_hat[u] + w
+            if d_hat + w < B:
+                W_i.add(v)
+        
+        W <- W ∪ W_i
+        W_prev <- W_i
+        if |W| > k * |S|:
+            P <- S
+            return (P, W)
+        
+        # k 라운드 이후: S를 뿌리로 하는 shortest-path forest F(F is a directed forest under Assumption 2.1)를 보고
+        # 서브트리 크리 ≥ k 인 뿌리(=S의 원소)만 pivot으로 선택
+        P <- ∅
+        # build forest F from edges relaxed within bound B (parent from S-closest predecessor)
+        for y in S:
+            if size_of_subtree_in_F(y) ≥ k:
+                P.add(y)
+
+        return (P, W)

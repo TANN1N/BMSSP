@@ -1,0 +1,27 @@
+BaseCase(B, S):
+    # requirement 1: S = {x} is a singleton, and x is complete
+    # requirement 2: for every incomplete vertex v with d(v) < B, the shortest path to v visits x
+    # returns 1: a boundary B' ≤ B
+    # returns 2: a set U
+    x <- the only element in S
+    U0 <- {x}
+    
+    # Initialize a binary heap H with a single element <x, d_hat[x]>
+    H <- BinaryMinHeap()
+    H.insert((x,d_hat[x]))
+    
+    while H not empty and |U0| < k + 1:
+        (u, du) <- H.extract_min()
+        U0.add(u)
+        for (u, v, w) in outEdges(u):
+            if du + w ≤ d_hat[v] and du + w < B: # Remark 3.4
+                d_hat[v] <- du + w
+                if v not in H: H.insert((v, d_hat[v]))
+                else: H.decrease_key((v, d_hat[v]))
+    
+    if |U0| ≤ k:
+        return (B, U0)
+    else:
+        B_prime <- max_{v in U0} d_hat[v]
+        U <- { v in U0 | d_hat[v] < B_prime }
+        return (B_prime, U)

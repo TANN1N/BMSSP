@@ -1,0 +1,27 @@
+# Interface only (구현은 다양한 방식 가능)
+D.Initialize(M, B):
+    # 내부적으로 D0(배치 전용), D1(개별 삽입 전용) 블록 시퀀스 준비
+    # 각 블록은 최대 M개의 (key, value) 보유
+    # D1의 블록 상한값을 balanced BST로 유지
+
+D.Insert(key, value):
+    # amortized O(max{1, log(N/M)})
+
+D.BatchPrepend(list_of_pairs): 
+    # 모든 value가 현재 D의 최소값보다 작은 묶음을
+    # amortized O(L * max{1, log(L/M)})
+
+D.Split():
+    # 중앙값 선택: O(M) - BFP+73 선택 알고리즘
+    # 분할(안정적 파티션)
+    # 블록 크기 보정; 각 ≤ ceil(M/2)
+    #   분할 규칙을 median으로 잡았기 때문에 보통 자동으로 만족함
+    # D1 내 연결리스트 치환
+    # 상한값 BST 갱신: O(max(1, log(N/M)))
+
+D.Pull():
+    # 가장 작은 값에 해당하는 key들을 최대 M개까지 S'로 반환
+    # 동시에 잔여 원소들의 값 하한 x도 함께 제공
+    # amortized O(|S'|)
+    # 잔여가 없으면 x = B
+    return (S', x)
